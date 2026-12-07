@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g transform="rotate(-8 32 32)">
+    <rect x="12" y="6" width="40" height="50" rx="3" fill="#2b2a28" opacity=".18" transform="translate(1.5 2)"/>
+    <rect x="12" y="6" width="40" height="50" rx="3" fill="#fbf7f0" stroke="#2b2a28" stroke-width="2.5"/>
+    <clipPath id="p"><rect x="17" y="11" width="30" height="30" rx="1"/></clipPath>
+    <g clip-path="url(#p)">
+      <rect x="17" y="11" width="30" height="30" fill="#f6d38a"/>
+      <rect x="17" y="11" width="30" height="17" fill="#e9a46a"/>
+      <circle cx="32" cy="28" r="7" fill="#c8553d"/>
+      <rect x="17" y="28" width="30" height="13" fill="#3e8fb0"/>
+      <rect x="17" y="28" width="30" height="3" fill="#6fb3c9"/>
+    </g>
+    <rect x="17" y="11" width="30" height="30" rx="1" fill="none" stroke="#2b2a28" stroke-width="1.5"/>
+  </g>
+</svg>

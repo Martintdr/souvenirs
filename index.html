@@ -5,6 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Souvenirs</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <meta name="description" content="A travel journal you unlock with your hands.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;600;800&display=swap"
         rel="stylesheet">
 
-    <!-- ml5 + GSAP (same versions as in the experiments) -->
+    <!-- ml5 + gsap -->
     <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
@@ -25,7 +27,7 @@
 
 <body data-state="loading" data-input="fallback">
 
-    <!-- ================= FULL-SCREEN VIEWS ================= -->
+    <!-- ================= VIEWS ================= -->
 
     <!-- LOADING -->
     <section class="view" data-view="loading">
@@ -50,7 +52,7 @@
         <p>Preparing hand tracking and asking for your camera…</p>
     </section>
 
-    <!-- CAMERA ERROR: something went wrong, but the story can continue -->
+    <!-- CAMERA ERROR (can still continue without camera) -->
     <section class="view" data-view="camera-error">
         <h2>The camera isn't available</h2>
         <p id="cameraErrorText"></p>
@@ -60,14 +62,14 @@
         </div>
     </section>
 
-    <!-- FATAL ERROR: the app can't run at all -->
+    <!-- ERROR -->
     <section class="view" data-view="error">
         <h2>Souvenirs can't open right now</h2>
         <p id="errorText"></p>
         <button class="primary" onclick="location.reload()">Reload</button>
     </section>
 
-    <!-- ================= THE JOURNEY (scroll) ================= -->
+    <!-- ================= JOURNEY ================= -->
     <main class="journey" data-view="journey">
 
         <section class="intro">
@@ -87,7 +89,7 @@
                 <p class="country">Maui, Hawaii</p>
                 <h2 class="title">Where it began</h2>
                 <p class="journal">I was little. Someone else planned everything.
-                    I just walked around Waikiki Beach and fell in love with the world.</p>
+                    I just walked the streets of Lahaina and fell in love with the world.</p>
             </div>
         </section>
 
@@ -98,9 +100,9 @@
             <p class="years-text">This time, I planned it myself.</p>
         </section>
 
-        <!-- ROUTE, LEG 1: Hawaii → UK (the map is added by main.js) -->
+        <!-- ROUTE 1: Hawaii → UK (map added in js) -->
         <section class="route" data-leg="1">
-            <p class="route-label">Next stop: United Kingdom</p>
+            <h2 class="route-label">Next stop: United Kingdom</h2>
         </section>
 
         <!-- UK -->
@@ -118,9 +120,9 @@
             </div>
         </section>
 
-        <!-- ROUTE, LEG 2: UK → Japan -->
+        <!-- ROUTE 2: UK → Japan -->
         <section class="route" data-leg="2">
-            <p class="route-label">Next stop: Japan</p>
+            <h2 class="route-label">Next stop: Japan</h2>
         </section>
 
         <!-- JAPAN -->
@@ -137,9 +139,9 @@
             </div>
         </section>
 
-        <!-- ROUTE, LEG 3: Japan → France -->
+        <!-- ROUTE 3: Japan → France -->
         <section class="route" data-leg="3">
-            <p class="route-label">Next stop: France</p>
+            <h2 class="route-label">Next stop: France</h2>
         </section>
 
         <!-- FRANCE -->
@@ -171,7 +173,7 @@
         </section>
     </main>
 
-    <!-- gesture prompt: shown while a chapter is waiting for its gesture -->
+    <!-- gesture prompt -->
     <aside class="prompt" id="prompt" aria-live="polite">
         <span class="prompt-icon" id="promptIcon"></span>
         <div class="prompt-body">
@@ -184,7 +186,7 @@
         <button class="hold" id="hold">Hold</button>
     </aside>
 
-    <!-- small camera preview (camera mode only) -->
+    <!-- camera preview -->
     <canvas id="canvas" width="640" height="480"></canvas>
 
     <script type="module" src="main.js"></script>

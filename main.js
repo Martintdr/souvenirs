@@ -12,34 +12,31 @@ const STATE_ERROR = "error";
 const STATE_JOURNEY = "journey";
 
 // ================= CHAPTERS =================
-// what each chapter needs to unlock, and how much help the prompt gives
-// (the hints get shorter: the visitor becomes more independent, like I did)
+// tips get shorter each chapter, you need less help over time
 const CHAPTERS = {
     hawaii: { gesture: "shaka", icon: "🤙", text: "Make a shaka and hold it", tip: "Thumb and pinky out, other fingers folded" },
-    uk: { gesture: "cup", icon: "☕", text: "Hold up a cup or mug", tip: "Hold it close to the camera. A plain mug works best." },
+    uk: { gesture: "cup", icon: "☕", text: "Hold up a mug", tip: "Show it to the camera, handle to the side" },
     japan: { gesture: "peace", icon: "✌️", text: "V sign", tip: "" },
     france: { gesture: "chefkiss", icon: "🤌", text: "Chef's kiss", tip: "" },
     ending: { gesture: "shaka", icon: "🤙", text: "Shaka to print your boarding pass", tip: "" },
 };
 
-// the route on the map, split into one leg per flight
+// one leg per flight
 const LEGS = [
-    "M90 330 C 250 150, 380 110, 480 140",   // 1: Hawaii → UK
-    "M480 140 C 650 60, 800 120, 880 220",   // 2: UK → Japan
-    "M880 220 C 800 320, 620 280, 505 185",  // 3: Japan → France
+    "M90 330 C 250 150, 380 110, 480 140",   // Hawaii → UK
+    "M480 140 C 650 60, 800 120, 880 220",   // UK → Japan
+    "M880 220 C 800 320, 620 280, 505 185",  // Japan → France
 ];
 
-// the years that pass during each flight (from, to)
+// years per flight [from, to]
 const LEG_YEARS = [
-    [2022, 2022],   // 1: Hawaii → UK (the "years later" section already counted up to 2022)
-    [2022, 2024],   // 2: UK → Japan
-    [2024, 2026],   // 3: Japan → France
+    [2022, 2022],   // already counted up in "years later"
+    [2022, 2024],
+    [2024, 2026],
 ];
 
-// the whole route as one dashed line in the background
 const FULL_ROUTE = "M90 330 C 250 150, 380 110, 480 140 C 650 60, 800 120, 880 220 C 800 320, 620 280, 505 185";
 
-// the same map is used in every route section
 const MAP_SVG = `
 <svg class="map" viewBox="0 0 1000 500" aria-label="Route from Hawaii via the UK and Japan to France">
     <path d="${FULL_ROUTE}" fill="none" stroke="#d8cfc0" stroke-width="3" stroke-dasharray="6 8" />
@@ -51,7 +48,7 @@ const MAP_SVG = `
     <path class="plane" d="M-16 -7 L18 0 L-16 7 L-9 0 Z" fill="#2b2a28" />
 </svg>`;
 
-// my own Teachable Machine model, trained on my mugs
+// my own Teachable Machine model (trained on my mugs)
 const MUG_MODEL = "https://teachablemachine.withgoogle.com/models/uKXh-xIdX/model.json";
 
 // ================= VARIABLES =================
@@ -61,17 +58,17 @@ let hands = [];
 let faces = [];
 let cupConfidence = 0;
 
-let activeChapter = null;      // the chapter that is pinned right now
-let holdPressed = false;       // fallback: hold button or Space bar
-const progress = {};           // 0–1 per chapter
-const develop = {};            // "polaroid develops" timeline per chapter
+let activeChapter = null;
+let holdPressed = false;       // hold button / space bar
+const progress = {};           // 0-1 per chapter
+const develop = {};            // polaroid timelines
 const unlocked = new Set();
-const splits = [];             // SplitText instances, reverted on restart
+const splits = [];             // to revert on restart
 let scrollReady = false;
 let lastTime = 0;
 let lastCheck = 0;
 
-// tiny canvas to measure brightness cheaply
+// small canvas for the brightness check
 const probe = document.createElement("canvas");
 probe.width = 32;
 probe.height = 24;
@@ -81,7 +78,7 @@ const probeCtx = probe.getContext("2d", { willReadFrequently: true });
 const init = () => {
     setState(STATE_LOADING);
 
-    // limitation: a library didn't load (offline, blocked network…)
+    // libraries didn't load (offline etc.)
     if (typeof ml5 === "undefined" || typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") {
         $("#errorText").textContent = "Some parts of the page didn't load. Check your internet connection and reload.";
         setState(STATE_ERROR);
@@ -89,14 +86,13 @@ const init = () => {
     }
     gsap.registerPlugin(ScrollTrigger, SplitText, MotionPathPlugin, DrawSVGPlugin);
 
-    // buttons
     $("#startCamera").addEventListener("click", startCamera);
     $("#startFallback").addEventListener("click", useFallback);
     $("#retry").addEventListener("click", startCamera);
     $("#continueFallback").addEventListener("click", useFallback);
     $("#restart").addEventListener("click", restart);
 
-    // fallback input: hold the button or the Space bar
+    // no camera: hold the button or space
     $("#hold").addEventListener("pointerdown", () => { holdPressed = true; });
     ["pointerup", "pointerleave", "pointercancel"].forEach(type =>
         $("#hold").addEventListener(type, () => { holdPressed = false; }));
@@ -108,7 +104,6 @@ const init = () => {
     });
     document.addEventListener("keyup", (e) => { if (e.code === "Space") holdPressed = false; });
 
-    // limitation: tab in the background → pause detection
     document.addEventListener("visibilitychange", visibilityHandler);
 
     setState(STATE_START);
@@ -116,7 +111,7 @@ const init = () => {
 
 // ================= STATE HANDLING =================
 const setState = (state) => {
-    document.body.dataset.state = state;   // the CSS shows the matching view
+    document.body.dataset.state = state;   // css shows the right view
     console.log("state →", state);
 };
 
@@ -128,15 +123,17 @@ const setInput = (mode) => {               // "camera" or "fallback"
 const startCamera = async () => {
     setState(STATE_PERMISSION);
     try {
-        // limitation: the camera only works over https or localhost
+        // camera needs https
         if (!window.isSecureContext) throw new Error("The camera only works over https.");
 
-        // load the three models at the same time (stop waiting after 30 s)
-        [handPose, faceMesh, classifier] = await withTimeout(Promise.all([
-            ml5.handPose({ maxHands: 1, flipped: true }),
-            ml5.faceMesh({ maxFaces: 1, refineLandmarks: false, flipped: true }),
-            ml5.imageClassifier(MUG_MODEL), 
-        ]), 30000, "Hand tracking");
+        // load models once, max 30s
+        if (!handPose) {
+            [handPose, faceMesh, classifier] = await withTimeout(Promise.all([
+                ml5.handPose({ maxHands: 1, flipped: true }),
+                ml5.faceMesh({ maxFaces: 1, refineLandmarks: false, flipped: true }),
+                ml5.imageClassifier(MUG_MODEL),
+            ]), 30000, "Hand tracking");
+        }
 
         stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
         video = document.createElement("video");
@@ -144,13 +141,13 @@ const startCamera = async () => {
         video.muted = true;
         video.playsInline = true;
         video.play();
-        video.width = 640;      // the models need to know the video size
+        video.width = 640;      // models need the size
         video.height = 480;
 
-        // limitation: the camera stops while in use (unplugged, switched off)
+        // camera unplugged / turned off
         stream.getVideoTracks()[0].addEventListener("ended", cameraEndedHandler);
 
-        handPose.detectStart(video, gotHands);   // handPose runs all the time
+        handPose.detectStart(video, gotHands);   // always on
         setInput("camera");
         enterJourney();
     } catch (err) {
@@ -160,10 +157,16 @@ const startCamera = async () => {
     }
 };
 
-const useFallback = () => {
+// stop detection + turn the webcam off
+const stopCamera = () => {
     if (handPose) handPose.detectStop();
     stopExtraModels();
     if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+};
+
+const useFallback = () => {
+    stopCamera();
     setInput("fallback");
     enterJourney();
 };
@@ -174,6 +177,7 @@ const cameraEndedHandler = () => {
     setState(STATE_CAMERA_ERROR);
 };
 
+// pause detection when the tab is hidden
 const visibilityHandler = () => {
     if (!handPose || !video || document.body.dataset.input !== "camera") return;
     if (document.hidden) {
@@ -195,7 +199,7 @@ const gotClassification = (results) => {
     cupConfidence = mug ? mug.confidence : 0;
 };
 
-// faceMesh and imageClassifier only run in the chapter that needs them (saves performance)
+// facemesh + classifier only run when needed
 const startExtraModels = () => {
     if (document.body.dataset.input !== "camera" || !activeChapter) return;
     const gesture = CHAPTERS[activeChapter].gesture;
@@ -214,10 +218,10 @@ const stopExtraModels = () => {
 const enterJourney = async () => {
     setState(STATE_JOURNEY);
     window.scrollTo(0, 0);
-    // SplitText needs the handwriting font loaded, otherwise the letters are measured wrong
+    // wait for the fonts, otherwise SplitText measures wrong
     await withTimeout(document.fonts.ready, 3000, "Fonts").catch(() => { });
     if (!scrollReady) {
-        createScrollAnimations();   // ScrollTrigger can only measure a visible page
+        createScrollAnimations();   // page has to be visible first
         scrollReady = true;
     }
     ScrollTrigger.refresh();
@@ -226,11 +230,9 @@ const enterJourney = async () => {
 };
 
 const createScrollAnimations = () => {
-    // intro title
     gsap.from(".intro-title", { y: 40, opacity: 0, duration: 1, ease: "power3.out" });
 
-    // ScrollTrigger calculates pinned sections from top to bottom,
-    // so they have to be created in the same order as on the page
+    // pins have to be created in page order!
     chapterAnimation("hawaii");
     yearsAnimation();
     routeAnimation(1);
@@ -242,19 +244,18 @@ const createScrollAnimations = () => {
     endingAnimation();
 };
 
-// a chapter: pinned while you make its gesture
+// chapter stays pinned while you do the gesture
 const chapterAnimation = (id) => {
     const chapter = `#${id}`;
     progress[id] = 0;
 
-    // the polaroid develops: paused, its progress follows the gesture
+    // polaroid "develops", progress comes from the gesture
     develop[id] = gsap.timeline({ paused: true })
         .fromTo(`${chapter} .photo`,
             { filter: "sepia(1) blur(10px) brightness(1.3)" },
             { filter: "sepia(0) blur(0px) brightness(1)", duration: 1, ease: "none" })
         .fromTo(`${chapter} .caption`, { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.6);
 
-    // entrance, scrubbed with the scroll; the chapter stays pinned for a while
     gsap.timeline({
         scrollTrigger: {
             trigger: chapter,
@@ -268,10 +269,10 @@ const chapterAnimation = (id) => {
         .from(`${chapter} .country`, { y: -30, opacity: 0, duration: 0.3 })
         .from(`${chapter} .title`, { y: -40, opacity: 0, duration: 0.4 }, "<")
         .from(`${chapter} .polaroid`, { scale: 0.6, rotate: -15, opacity: 0, duration: 0.6 }, "<")
-        .to(`${chapter} .polaroid`, { rotate: 2, duration: 1.4 });   // settles while you wait
+        .to(`${chapter} .polaroid`, { rotate: 2, duration: 1.4 });
 };
 
-// years later: the scroll is time passing
+// years later: scrolling = time passing
 const yearsAnimation = () => {
     const startYear = 2013, endYear = 2022;
     gsap.timeline({
@@ -290,22 +291,21 @@ const yearsAnimation = () => {
         .from(".years-text", { opacity: 0, y: 20 });
 };
 
-// route: one leg per flight. DrawSVG + MotionPath in one timeline, so they stay in sync
-// route: one leg per flight. DrawSVG + MotionPath in one timeline, so they stay in sync
+// route: line draws + plane flies in the same timeline
 const routeAnimation = (leg) => {
     const section = document.querySelector(`.route[data-leg="${leg}"]`);
     section.insertAdjacentHTML("beforeend", MAP_SVG);
 
-    // NEW: a year counter above the map
+    // year counter above the map
     const [fromYear, toYear] = LEG_YEARS[leg - 1];
     section.insertAdjacentHTML("afterbegin", `<p class="route-year">${fromYear}</p>`);
     const $year = section.querySelector(".route-year");
 
-    // legs already flown stay drawn, later legs are hidden
+    // hide the legs we haven't flown yet
     for (let i = 1; i <= LEGS.length; i++) {
         if (i > leg) gsap.set(section.querySelector(`.leg-${i}`), { drawSVG: "0%" });
     }
-    section.querySelector(`.stop-${leg}`).classList.add("next");   // where we're flying to
+    section.querySelector(`.stop-${leg}`).classList.add("next");
     const path = section.querySelector(`.leg-${leg}`);
 
     gsap.timeline({
@@ -315,7 +315,6 @@ const routeAnimation = (leg) => {
             end: "+=100%",
             pin: true,
             scrub: 1,
-            // NEW: the year counts up while the plane flies
             onUpdate: (self) => {
                 $year.textContent = Math.round(fromYear + (toYear - fromYear) * self.progress);
             },
@@ -327,11 +326,11 @@ const routeAnimation = (leg) => {
             motionPath: { path: path, align: path, alignOrigin: [0.5, 0.5], autoRotate: true },
             ease: "none",
             duration: 1,
-            immediateRender: true,   // put the plane at the start of its leg right away
+            immediateRender: true,   // plane starts at the beginning of the leg
         }, 0);
 };
 
-// ending: "Your turn." types itself; the ending listens for a shaka while it's on screen
+// ending: title types in, then wait for a shaka
 const endingAnimation = () => {
     gsap.from(SplitText.create(".ending-title", { type: "chars" }).chars, {
         opacity: 0, y: 30, stagger: 0.06, duration: 0.4,
@@ -346,7 +345,7 @@ const endingAnimation = () => {
     });
 };
 
-// a chapter becomes active when it's pinned; that's when we listen for its gesture
+// pinned chapter = the one we listen to
 const setActiveChapter = (id) => {
     if (id === activeChapter) return;
     stopExtraModels();
@@ -366,10 +365,10 @@ const setActiveChapter = (id) => {
     startExtraModels();
 };
 
-// ================= THE LOOP: gestures → progress → animation =================
+// ================= LOOP =================
 const loop = (now) => {
     if (document.body.dataset.state !== STATE_JOURNEY) return;
-    const dt = now - lastTime;   // milliseconds since the previous frame
+    const dt = now - lastTime;   // ms since last frame
     lastTime = now;
 
     if (document.body.dataset.input === "camera") drawPreview();
@@ -378,7 +377,7 @@ const loop = (now) => {
         const id = activeChapter;
         const ok = holdPressed || gestureDetected(CHAPTERS[id].gesture);
 
-        // held → builds up (1.5 s); not held → fades back slowly (3 s)
+        // fills in 1.5s, drains in 3s
         progress[id] += ok ? dt / 1500 : -dt / 3000;
         progress[id] = Math.min(1, Math.max(0, progress[id]));
 
@@ -399,7 +398,7 @@ const unlock = (id) => {
         printPass();
         return;
     }
-    // the memory is written down and kept
+    // journal text writes itself + stamp
     const split = SplitText.create(`#${id} .journal`, { type: "words" });
     splits.push(split);
     gsap.set(`#${id} .journal`, { visibility: "visible" });
@@ -417,7 +416,7 @@ const printPass = () => {
     gsap.from(split.chars, { opacity: 0, stagger: 0.06, delay: 0.4 });
 };
 
-// helpful tips while waiting (camera mode): no hand, too dark
+// tips when it's too dark or no hand is visible
 const updateTip = (now) => {
     if (document.body.dataset.input !== "camera" || now - lastCheck < 500) return;
     lastCheck = now;
@@ -428,7 +427,7 @@ const updateTip = (now) => {
     else $("#promptTip").textContent = base;
 };
 
-// ================= GESTURE RULES =================
+// ================= GESTURES =================
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 const gestureDetected = (gesture) => {
@@ -436,9 +435,9 @@ const gestureDetected = (gesture) => {
     const hand = hands[0];
     if (!hand) return false;
     const k = hand.keypoints;
-    const palm = distance(k[0], k[9]) || 1;   // wrist → middle knuckle: the hand's size
+    const palm = distance(k[0], k[9]) || 1;   // hand size (wrist → middle knuckle)
 
-    // a finger is stretched when its tip is clearly further from the wrist than its middle joint
+    // finger is stretched if the tip is further from the wrist than the joint
     const stretched = (tip, joint) => distance(k[0], k[tip]) > distance(k[0], k[joint]) * 1.15;
     const index = stretched(8, 6);
     const middle = stretched(12, 10);
@@ -452,9 +451,9 @@ const gestureDetected = (gesture) => {
     return false;
 };
 
-// chef's kiss: fingertips pinched together AND at the lips
+// fingertips pinched + close to the lips
 const chefKiss = (k, palm) => {
-    const tips = [k[4], k[8], k[12]];   // thumb, index, middle fingertips
+    const tips = [k[4], k[8], k[12]];   // thumb, index, middle
     const pinched = Math.max(distance(tips[0], tips[1]), distance(tips[1], tips[2]), distance(tips[0], tips[2])) / palm < 0.6;
     const face = faces[0];
     if (!pinched || !face) return false;
@@ -468,7 +467,7 @@ const chefKiss = (k, palm) => {
 const drawPreview = () => {
     ctx.save();
     ctx.translate(640, 0);
-    ctx.scale(-1, 1);
+    ctx.scale(-1, 1);   // mirror
     ctx.drawImage(video, 0, 0, 640, 480);
     ctx.restore();
 
@@ -483,6 +482,7 @@ const drawPreview = () => {
 // ================= RESTART =================
 const restart = () => {
     setActiveChapter(null);
+    stopCamera();
     unlocked.clear();
     splits.forEach(split => split.revert());
     splits.length = 0;
@@ -496,7 +496,7 @@ const restart = () => {
     setState(STATE_START);
 };
 
-// ================= LIMITATION HELPERS =================
+// ================= HELPERS =================
 const withTimeout = (promise, ms, what) => {
     const timeout = new Promise((_, reject) =>
         setTimeout(() => reject(new Error(`${what} took too long to load.`)), ms));
@@ -516,6 +516,7 @@ const explainError = (err) => {
     }
 };
 
+// average brightness 0-255
 const brightness = () => {
     probeCtx.drawImage(video, 0, 0, 32, 24);
     const pixels = probeCtx.getImageData(0, 0, 32, 24).data;

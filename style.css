@@ -73,7 +73,7 @@ button:hover {
     margin-right: auto;
 }
 
-/* ================= VIEWS (shown by state) ================= */
+/* ================= VIEWS ================= */
 .view {
     display: none;
     min-height: 100vh;
@@ -99,7 +99,7 @@ body[data-state="error"] [data-view="error"] {
     font-weight: 700;
 }
 
-/* the journey is a long scrolling page, not a centred view */
+/* journey scrolls, not centred */
 .journey {
     display: none;
 }
@@ -125,7 +125,7 @@ body[data-state="journey"] .journey {
     font-size: clamp(2.6rem, 6vw, 4.5rem);
 }
 
-/* a chapter: polaroid left, journal right */
+/* polaroid left, text right */
 .chapter {
     height: 100vh;
     display: grid;
@@ -151,7 +151,7 @@ body[data-state="journey"] .journey {
 
 .photo {
     aspect-ratio: 1;
-    /* --pos: which part of the photo is visible (x y), --size: zoom */
+    /* --pos = crop position, --size = zoom */
     background: var(--img) var(--pos, center) / var(--size, cover) no-repeat,
         linear-gradient(160deg, #f6d38a, #e9a46a 45%, #6fb3c9 46%, #3e8fb0);
 }
@@ -179,7 +179,7 @@ body[data-state="journey"] .journey {
     color: white;
     font-weight: 800;
     transform: scale(0);
-    /* GSAP pops it in when unlocked */
+    /* popped in with gsap */
 }
 
 .country {
@@ -193,7 +193,7 @@ body[data-state="journey"] .journey {
     color: var(--accent);
 }
 
-/* location pin, drawn in the text colour (currentColor) */
+/* pin icon, same colour as the text */
 .country::before {
     content: "";
     width: 1.15em;
@@ -214,7 +214,7 @@ body[data-state="journey"] .journey {
     line-height: 1.2;
     max-width: 22ch;
     visibility: hidden;
-    /* revealed with SplitText when unlocked */
+    /* shown on unlock */
 }
 
 /* years later */
@@ -314,7 +314,7 @@ body[data-state="journey"] .journey {
     border-radius: 14px;
     background: white;
     visibility: hidden;
-    /* printed with GSAP */
+    /* shown on unlock */
 }
 
 .pass-label {
@@ -384,7 +384,7 @@ body.prompt-on .prompt {
     background: var(--accent);
 }
 
-/* the hold button is the way to "make" a gesture without camera */
+/* hold button only without camera */
 .hold {
     display: none;
 }
