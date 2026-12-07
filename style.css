@@ -1,0 +1,410 @@
+/* ================= BASE ================= */
+:root {
+    --paper: #fbf7f0;
+    --page: #f3ebdd;
+    --ink: #2b2a28;
+    --quiet: #7a746b;
+    --line: #d8cfc0;
+    --accent: #c8553d;
+    --ok: #4f8a5b;
+    --hand: "Caveat", cursive;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Inter, system-ui, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+}
+
+h1,
+h2 {
+    margin: 0 0 .4em;
+    line-height: 1.1;
+}
+
+p {
+    margin: 0 0 .8em;
+}
+
+button {
+    font: inherit;
+    font-weight: 600;
+    padding: 10px 18px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+button.primary {
+    background: var(--ink);
+    color: white;
+}
+
+button:hover {
+    opacity: .85;
+}
+
+.row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.kicker {
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    font-size: .8rem;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.lead {
+    color: var(--quiet);
+    max-width: 46ch;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* ================= VIEWS (shown by state) ================= */
+.view {
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    padding: 24px;
+}
+
+body[data-state="loading"] [data-view="loading"],
+body[data-state="start"] [data-view="start"],
+body[data-state="permission"] [data-view="permission"],
+body[data-state="camera-error"] [data-view="camera-error"],
+body[data-state="error"] [data-view="error"] {
+    display: flex;
+}
+
+.logo {
+    font-family: var(--hand);
+    font-size: clamp(4rem, 12vw, 8rem);
+    font-weight: 700;
+}
+
+/* the journey is a long scrolling page, not a centred view */
+.journey {
+    display: none;
+}
+
+body[data-state="journey"] .journey {
+    display: block;
+}
+
+/* ================= JOURNEY ================= */
+.intro,
+.years,
+.ending {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    text-align: center;
+    padding: 24px;
+}
+
+.intro-title {
+    font-family: var(--hand);
+    font-size: clamp(2.6rem, 6vw, 4.5rem);
+}
+
+/* a chapter: polaroid left, journal right */
+.chapter {
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6vw;
+    align-items: center;
+    padding: 0 8vw;
+    background: var(--page);
+}
+
+.chapter:nth-of-type(even) {
+    background: var(--paper);
+}
+
+.polaroid {
+    justify-self: end;
+    position: relative;
+    width: min(380px, 32vw);
+    background: white;
+    padding: 16px 16px 60px;
+    box-shadow: 0 14px 40px #0002;
+}
+
+.photo {
+    aspect-ratio: 1;
+    /* --pos: which part of the photo is visible (x y), --size: zoom */
+    background: var(--img) var(--pos, center) / var(--size, cover) no-repeat,
+        linear-gradient(160deg, #f6d38a, #e9a46a 45%, #6fb3c9 46%, #3e8fb0);
+}
+
+.caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 14px;
+    text-align: center;
+    font-family: var(--hand);
+    font-size: 1.8rem;
+}
+
+.stamp {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--ok);
+    color: white;
+    font-weight: 800;
+    transform: scale(0);
+    /* GSAP pops it in when unlocked */
+}
+
+.country {
+    display: flex;
+    align-items: center;
+    gap: .4em;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    font-size: .8rem;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+/* location pin, drawn in the text colour (currentColor) */
+.country::before {
+    content: "";
+    width: 1.15em;
+    height: 1.15em;
+    flex-shrink: 0;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.title {
+    font-size: clamp(2rem, 4vw, 3.2rem);
+}
+
+.journal {
+    font-family: var(--hand);
+    font-size: clamp(1.7rem, 2.6vw, 2.4rem);
+    line-height: 1.2;
+    max-width: 22ch;
+    visibility: hidden;
+    /* revealed with SplitText when unlocked */
+}
+
+/* years later */
+.years {
+    background: #efe4cf;
+}
+
+.year {
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+}
+
+.years-title {
+    font-family: var(--hand);
+    font-size: clamp(3rem, 7vw, 5rem);
+}
+
+.years-text {
+    font-size: 1.3rem;
+}
+
+/* route */
+.route {
+    height: 100vh;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 12px;
+    background: #eaf1f2;
+}
+
+.route-label {
+    font-family: var(--hand);
+    font-size: clamp(2rem, 4vw, 3rem);
+    margin: 0;
+}
+
+.route-year {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+}
+
+.map {
+    width: min(1000px, 92vw);
+    height: auto;
+}
+
+.stop circle {
+    fill: white;
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.stop text {
+    font: 700 20px Inter, sans-serif;
+    text-anchor: middle;
+    fill: var(--ink);
+}
+
+.stop.next circle {
+    fill: var(--accent);
+    stroke: var(--accent);
+}
+
+/* ending */
+.ending {
+    gap: 14px;
+    background: var(--paper);
+}
+
+.ending-title {
+    font-family: var(--hand);
+    font-size: clamp(3.5rem, 9vw, 6rem);
+}
+
+#destination {
+    font: inherit;
+    font-size: 1.3rem;
+    text-align: center;
+    padding: 12px 16px;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    width: min(360px, 80vw);
+}
+
+.pass {
+    display: grid;
+    gap: 6px;
+    text-align: left;
+    width: min(420px, 86vw);
+    padding: 18px 22px;
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    background: white;
+    visibility: hidden;
+    /* printed with GSAP */
+}
+
+.pass-label {
+    font-size: .75rem;
+    letter-spacing: .14em;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.pass-dest {
+    font: 800 2.2rem ui-monospace, Menlo, monospace;
+    min-height: 2.6rem;
+}
+
+.pass-by {
+    color: var(--quiet);
+}
+
+/* ================= GESTURE PROMPT ================= */
+.prompt {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 10;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 14px;
+    min-width: 340px;
+    padding: 12px 16px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px #0002;
+}
+
+body.prompt-on .prompt {
+    display: flex;
+}
+
+.prompt-icon {
+    font-size: 2.4rem;
+}
+
+.prompt-body {
+    display: grid;
+    gap: 4px;
+    flex: 1;
+}
+
+.prompt-tip {
+    color: var(--quiet);
+    font-size: .85rem;
+    min-height: 1.1em;
+}
+
+.prompt-bar {
+    height: 6px;
+    background: var(--page);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.prompt-bar div {
+    height: 100%;
+    width: 0;
+    background: var(--accent);
+}
+
+/* the hold button is the way to "make" a gesture without camera */
+.hold {
+    display: none;
+}
+
+body[data-input="fallback"] .hold {
+    display: block;
+}
+
+/* ================= CAMERA PREVIEW ================= */
+canvas {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 9;
+    width: 200px;
+    border-radius: 10px;
+    background: #222;
+    display: none;
+}
+
+body[data-state="journey"][data-input="camera"] canvas {
+    display: block;
+}

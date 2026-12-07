@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Souvenirs</title>
+    <meta name="description" content="A travel journal you unlock with your hands.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;600;800&display=swap"
+        rel="stylesheet">
+
+    <!-- ml5 + GSAP (same versions as in the experiments) -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MotionPathPlugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js"></script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body data-state="loading" data-input="fallback">
+
+    <!-- ================= FULL-SCREEN VIEWS ================= -->
+
+    <!-- LOADING -->
+    <section class="view" data-view="loading">
+        <h2>Opening the journal…</h2>
+    </section>
+
+    <!-- START -->
+    <section class="view" data-view="start">
+        <p class="kicker">a travel journal you unlock with your hands</p>
+        <h1 class="logo">Souvenirs</h1>
+        <p class="lead">In every country, make the local gesture to bring a memory back.
+            Your camera stays on your device: nothing is recorded or sent.</p>
+        <div class="row">
+            <button class="primary" id="startCamera">Start with camera</button>
+            <button id="startFallback">Continue without camera</button>
+        </div>
+    </section>
+
+    <!-- PERMISSION -->
+    <section class="view" data-view="permission">
+        <h2>Getting ready</h2>
+        <p>Preparing hand tracking and asking for your camera…</p>
+    </section>
+
+    <!-- CAMERA ERROR: something went wrong, but the story can continue -->
+    <section class="view" data-view="camera-error">
+        <h2>The camera isn't available</h2>
+        <p id="cameraErrorText"></p>
+        <div class="row">
+            <button class="primary" id="retry">Try again</button>
+            <button id="continueFallback">Continue without camera</button>
+        </div>
+    </section>
+
+    <!-- FATAL ERROR: the app can't run at all -->
+    <section class="view" data-view="error">
+        <h2>Souvenirs can't open right now</h2>
+        <p id="errorText"></p>
+        <button class="primary" onclick="location.reload()">Reload</button>
+    </section>
+
+    <!-- ================= THE JOURNEY (scroll) ================= -->
+    <main class="journey" data-view="journey">
+
+        <section class="intro">
+            <p class="kicker">Souvenirs</p>
+            <h2 class="intro-title">Every trip left me something.</h2>
+            <p class="lead">Scroll to open the journal ↓</p>
+        </section>
+
+        <!-- HAWAII -->
+        <section class="chapter" id="hawaii">
+            <div class="polaroid">
+                <div class="photo" style="--img: url('img/hawaii.jpg')"></div>
+                <span class="caption">Aloha</span>
+                <span class="stamp">✓</span>
+            </div>
+            <div class="text">
+                <p class="country">Maui, Hawaii</p>
+                <h2 class="title">Where it began</h2>
+                <p class="journal">I was little. Someone else planned everything.
+                    I just walked around Waikiki Beach and fell in love with the world.</p>
+            </div>
+        </section>
+
+        <!-- YEARS LATER -->
+        <section class="years">
+            <p class="year" id="year">2013</p>
+            <h2 class="years-title">Years later…</h2>
+            <p class="years-text">This time, I planned it myself.</p>
+        </section>
+
+        <!-- ROUTE, LEG 1: Hawaii → UK (the map is added by main.js) -->
+        <section class="route" data-leg="1">
+            <p class="route-label">Next stop: United Kingdom</p>
+        </section>
+
+        <!-- UK -->
+        <section class="chapter" id="uk">
+            <div class="polaroid">
+                <div class="photo" style="--img: url('img/uk.jpg'); --pos: 100% 80%; --size: 100%"></div>
+                <span class="caption">breakfast</span>
+                <span class="stamp">✓</span>
+            </div>
+            <div class="text">
+                <p class="country">London, United Kingdom</p>
+                <h2 class="title">My first choice</h2>
+                <p class="journal">I chose where we'd have breakfast and tea.
+                    I almost raised my pinkie. Locals don't.</p>
+            </div>
+        </section>
+
+        <!-- ROUTE, LEG 2: UK → Japan -->
+        <section class="route" data-leg="2">
+            <p class="route-label">Next stop: Japan</p>
+        </section>
+
+        <!-- JAPAN -->
+        <section class="chapter" id="japan">
+            <div class="polaroid">
+                <div class="photo" style="--img: url('img/japan.jpg')"></div>
+                <span class="caption">selfie spot</span>
+                <span class="stamp">✓</span>
+            </div>
+            <div class="text">
+                <p class="country">Kyoto, Japan</p>
+                <h2 class="title">Picking the spots</h2>
+                <p class="journal">Every V sign in our photos is a place I picked.</p>
+            </div>
+        </section>
+
+        <!-- ROUTE, LEG 3: Japan → France -->
+        <section class="route" data-leg="3">
+            <p class="route-label">Next stop: France</p>
+        </section>
+
+        <!-- FRANCE -->
+        <section class="chapter" id="france">
+            <div class="polaroid">
+                <div class="photo" style="--img: url('img/france.jpg')"></div>
+                <span class="caption">boulangerie</span>
+                <span class="stamp">✓</span>
+            </div>
+            <div class="text">
+                <p class="country">Nice, France</p>
+                <h2 class="title">The whole trip</h2>
+                <p class="journal">The bakeries, the route, the whole trip.
+                    This time I planned it all.</p>
+            </div>
+        </section>
+
+        <!-- ENDING -->
+        <section class="ending" id="ending">
+            <h2 class="ending-title">Your turn.</h2>
+            <p class="lead">You don't need someone else to plan it. Where do you want to go?</p>
+            <input id="destination" maxlength="20" placeholder="Type a destination" autocomplete="off">
+            <div class="pass" id="pass">
+                <span class="pass-label">BOARDING PASS · NEXT STOP</span>
+                <span class="pass-dest" id="passDest"></span>
+                <span class="pass-by">Planned by you.</span>
+            </div>
+            <button id="restart">Start again</button>
+        </section>
+    </main>
+
+    <!-- gesture prompt: shown while a chapter is waiting for its gesture -->
+    <aside class="prompt" id="prompt" aria-live="polite">
+        <span class="prompt-icon" id="promptIcon"></span>
+        <div class="prompt-body">
+            <strong id="promptText"></strong>
+            <span class="prompt-tip" id="promptTip"></span>
+            <div class="prompt-bar">
+                <div id="promptBar"></div>
+            </div>
+        </div>
+        <button class="hold" id="hold">Hold</button>
+    </aside>
+
+    <!-- small camera preview (camera mode only) -->
+    <canvas id="canvas" width="640" height="480"></canvas>
+
+    <script type="module" src="main.js"></script>
+</body>
+
+</html>
