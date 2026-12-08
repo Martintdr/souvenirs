@@ -12,12 +12,12 @@ const STATE_ERROR = "error";
 const STATE_JOURNEY = "journey";
 
 // ================= CHAPTERS =================
-// tips get shorter each chapter, you need less help over time
+// what each chapter needs to unlock
 const CHAPTERS = {
     hawaii: { gesture: "shaka", icon: "🤙", text: "Make a shaka and hold it", tip: "Thumb and pinky out, other fingers folded" },
     uk: { gesture: "cup", icon: "☕", text: "Hold up a mug", tip: "Show it to the camera, handle to the side" },
-    japan: { gesture: "peace", icon: "✌️", text: "V sign", tip: "" },
-    france: { gesture: "chefkiss", icon: "🤌", text: "Chef's kiss", tip: "" },
+    japan: { gesture: "peace", icon: "✌️", text: "V sign", tip: "Index and middle finger up" },
+    france: { gesture: "chefkiss", icon: "🤌", text: "Chef's kiss", tip: "Pinch your fingertips together at your lips" },
     ending: { gesture: "shaka", icon: "🤙", text: "Shaka to print your boarding pass", tip: "" },
 };
 
@@ -360,6 +360,7 @@ const setActiveChapter = (id) => {
     $("#promptIcon").textContent = chapter.icon;
     $("#promptText").textContent = chapter.text;
     $("#promptTip").textContent = chapter.tip;
+    $("#promptWarning").textContent = "";
     $("#promptBar").style.width = `${progress[id] * 100}%`;
     document.body.classList.add("prompt-on");
     startExtraModels();
@@ -416,15 +417,15 @@ const printPass = () => {
     gsap.from(split.chars, { opacity: 0, stagger: 0.06, delay: 0.4 });
 };
 
-// tips when it's too dark or no hand is visible
+// warning when it's too dark or no hand is visible
 const updateTip = (now) => {
     if (document.body.dataset.input !== "camera" || now - lastCheck < 500) return;
     lastCheck = now;
-    const base = CHAPTERS[activeChapter].tip;
     const needsHand = CHAPTERS[activeChapter].gesture !== "cup";
-    if (brightness() < 60) $("#promptTip").textContent = "It's quite dark. Add some light.";
-    else if (needsHand && hands.length === 0) $("#promptTip").textContent = "Show your hand to the camera.";
-    else $("#promptTip").textContent = base;
+    let warning = "";
+    if (brightness() < 60) warning = "It's quite dark. Add some light.";
+    else if (needsHand && hands.length === 0) warning = "Show your hand to the camera.";
+    $("#promptWarning").textContent = warning;
 };
 
 // ================= GESTURES =================
@@ -471,7 +472,7 @@ const drawPreview = () => {
     ctx.drawImage(video, 0, 0, 640, 480);
     ctx.restore();
 
-    ctx.fillStyle = "#c8553d";
+    ctx.fillStyle = "#e8892f";
     hands.forEach(hand => hand.keypoints.forEach(p => {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 7, 0, 2 * Math.PI);

@@ -1,17 +1,32 @@
 /* ================= BASE ================= */
 :root {
-    --paper: #fbf7f0;
-    --page: #f3ebdd;
-    --ink: #2b2a28;
-    --quiet: #7a746b;
-    --line: #d8cfc0;
-    --accent: #c8553d;
-    --ok: #4f8a5b;
+    /* tiki / mid-century tropical */
+    --paper: #f4e9d2;   /* kraft paper */
+    --page: #ead9b8;    /* darker kraft */
+    --ink: #2e2118;     /* carved wood */
+    --quiet: #6b5644;
+    --line: #d2bc94;
+    --accent: #b9501c;  /* tiki orange */
+    --ok: #1f6b4f;      /* jungle green */
+    --sun: #e8892f;     /* bright orange on dark backgrounds */
+    --sky: #2c4f9e;     /* screenprint blue */
     --hand: "Caveat", cursive;
 }
 
 * {
     box-sizing: border-box;
+}
+
+/* paper grain over everything */
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: .22;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 body {
@@ -93,10 +108,14 @@ body[data-state="error"] [data-view="error"] {
     display: flex;
 }
 
+/* sized so "Souvenirs" is exactly as wide as the eyebrow above it */
 .logo {
     font-family: var(--hand);
-    font-size: clamp(4rem, 12vw, 8rem);
+    font-size: 8.15rem;
     font-weight: 700;
+    line-height: 1;
+    position: relative;
+    left: -.11em;   /* the S has extra space on its left */
 }
 
 /* journey scrolls, not centred */
@@ -106,6 +125,40 @@ body[data-state="error"] [data-view="error"] {
 
 body[data-state="journey"] .journey {
     display: block;
+}
+
+/* jungle green pattern for the start, intro and ending */
+[data-view="start"],
+.intro,
+.ending {
+    /* dark glow in the middle keeps the text readable */
+    background:
+        url("img/bg-band-top-blue.svg") top left / auto 46px repeat-x,
+        url("img/bg-band-bottom-blue.svg") bottom left / auto 46px repeat-x,
+        radial-gradient(ellipse 45% 40% at center, #102d22b3 0%, #102d2266 55%, #102d2200 100%),
+        url("img/bg-hero.svg") center / cover no-repeat;
+    color: var(--paper);
+}
+
+/* light button = main action on the dark backgrounds */
+:is([data-view="start"], .intro, .ending) button {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+}
+
+:is([data-view="start"], .intro, .ending) button.primary {
+    background: var(--paper);
+    color: var(--ink);
+    border-color: var(--paper);
+}
+
+:is([data-view="start"], .intro, .ending) .kicker {
+    color: var(--sun);
+}
+
+:is([data-view="start"], .intro, .ending) .lead {
+    color: #d9cba9;
 }
 
 /* ================= JOURNEY ================= */
@@ -133,12 +186,21 @@ body[data-state="journey"] .journey {
     gap: 6vw;
     align-items: center;
     padding: 0 8vw;
-    background: var(--page);
+    background-color: var(--page);
+    background-size: auto 46px, auto 46px, cover;
+    background-position: top left, bottom left, center;
+    background-repeat: repeat-x, repeat-x, no-repeat;
 }
 
 .chapter:nth-of-type(even) {
-    background: var(--paper);
+    background-color: var(--paper);
 }
+
+/* zigzag borders + tone-on-tone pattern per country */
+#hawaii { background-image: url("img/bg-band-top.svg"), url("img/bg-band-bottom.svg"), url("img/bg-hawaii.svg"); }
+#uk { background-image: url("img/bg-band-top.svg"), url("img/bg-band-bottom.svg"), url("img/bg-uk.svg"); }
+#japan { background-image: url("img/bg-band-top.svg"), url("img/bg-band-bottom.svg"), url("img/bg-japan.svg"); }
+#france { background-image: url("img/bg-band-top.svg"), url("img/bg-band-bottom.svg"), url("img/bg-france.svg"); }
 
 .polaroid {
     justify-self: end;
@@ -178,8 +240,7 @@ body[data-state="journey"] .journey {
     background: var(--ok);
     color: white;
     font-weight: 800;
-    transform: scale(0);
-    /* popped in with gsap */
+    transform: scale(0);   /* popped in with gsap */
 }
 
 .country {
@@ -205,21 +266,20 @@ body[data-state="journey"] .journey {
 }
 
 .title {
-    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-family: var(--hand);
+    font-size: clamp(2.8rem, 5vw, 4.4rem);
 }
 
 .journal {
-    font-family: var(--hand);
-    font-size: clamp(1.7rem, 2.6vw, 2.4rem);
-    line-height: 1.2;
-    max-width: 22ch;
-    visibility: hidden;
-    /* shown on unlock */
+    font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+    line-height: 1.55;
+    max-width: 30ch;
+    visibility: hidden;   /* shown on unlock */
 }
 
 /* years later */
 .years {
-    background: #efe4cf;
+    background: url("img/bg-years.svg") center / cover no-repeat;
 }
 
 .year {
@@ -245,7 +305,8 @@ body[data-state="journey"] .journey {
     place-items: center;
     align-content: center;
     gap: 12px;
-    background: #eaf1f2;
+    background: url("img/bg-route.svg") center / cover no-repeat;
+    color: var(--paper);
 }
 
 .route-label {
@@ -266,8 +327,22 @@ body[data-state="journey"] .journey {
     height: auto;
 }
 
+/* map on the blue screenprint sky */
+.map>path:first-child {
+    stroke: var(--paper);
+    stroke-opacity: .5;
+}
+
+.leg {
+    stroke: var(--sun);
+}
+
+.plane {
+    fill: var(--paper);
+}
+
 .stop circle {
-    fill: white;
+    fill: var(--paper);
     stroke: var(--ink);
     stroke-width: 2;
 }
@@ -275,18 +350,17 @@ body[data-state="journey"] .journey {
 .stop text {
     font: 700 20px Inter, sans-serif;
     text-anchor: middle;
-    fill: var(--ink);
+    fill: var(--paper);
 }
 
 .stop.next circle {
-    fill: var(--accent);
-    stroke: var(--accent);
+    fill: var(--sun);
+    stroke: var(--sun);
 }
 
 /* ending */
 .ending {
     gap: 14px;
-    background: var(--paper);
 }
 
 .ending-title {
@@ -313,8 +387,8 @@ body[data-state="journey"] .journey {
     border: 2px solid var(--accent);
     border-radius: 14px;
     background: white;
-    visibility: hidden;
-    /* shown on unlock */
+    color: var(--ink);
+    visibility: hidden;   /* shown on unlock */
 }
 
 .pass-label {
@@ -363,6 +437,17 @@ body.prompt-on .prompt {
     display: grid;
     gap: 4px;
     flex: 1;
+}
+
+/* too dark / no hand */
+.prompt-warning {
+    color: var(--accent);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.prompt-warning:empty {
+    display: none;
 }
 
 .prompt-tip {

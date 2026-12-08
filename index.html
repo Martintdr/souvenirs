@@ -41,8 +41,8 @@
         <p class="lead">In every country, make the local gesture to bring a memory back.
             Your camera stays on your device: nothing is recorded or sent.</p>
         <div class="row">
-            <button class="primary" id="startCamera">Start with camera</button>
             <button id="startFallback">Continue without camera</button>
+            <button class="primary" id="startCamera">Start with camera</button>
         </div>
     </section>
 
@@ -152,7 +152,7 @@
                 <span class="stamp">✓</span>
             </div>
             <div class="text">
-                <p class="country">Nice, France</p>
+                <p class="country">Paris, France</p>
                 <h2 class="title">The whole trip</h2>
                 <p class="journal">The bakeries, the route, the whole trip.
                     This time I planned it all.</p>
@@ -177,6 +177,7 @@
     <aside class="prompt" id="prompt" aria-live="polite">
         <span class="prompt-icon" id="promptIcon"></span>
         <div class="prompt-body">
+            <span class="prompt-warning" id="promptWarning"></span>
             <strong id="promptText"></strong>
             <span class="prompt-tip" id="promptTip"></span>
             <div class="prompt-bar">
